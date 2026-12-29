@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b12">
+  <title>Central de Download — Data do Jogo</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090b12;
+      --panel: rgba(19, 23, 38, .84);
+      --muted: #a9b0c5;
+      --text: #f6f7fb;
+      --accent: #a5ff3f;
+      --accent2: #27d7ff;
+      --line: rgba(255,255,255,.11);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font: 16px/1.55 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(ellipse at 15% 15%, rgba(39,215,255,.13), transparent 34rem),
+        radial-gradient(ellipse at 88% 30%, rgba(165,255,63,.10), transparent 32rem),
+        var(--bg);
+    }
+    .page { width: min(1100px, calc(100% - 32px)); margin: 0 auto; padding: 30px 0 54px; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:34px; }
+    .brand { display:flex; align-items:center; gap:12px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; font-size:.85rem; }
+    .brand-mark { width:38px; height:38px; display:grid; place-items:center; color:#09100a; background:var(--accent); border-radius:12px; box-shadow:0 0 25px rgba(165,255,63,.28); }
+    .status { color:var(--accent); border:1px solid rgba(165,255,63,.35); background:rgba(165,255,63,.07); padding:7px 11px; border-radius:999px; font-size:.78rem; font-weight:700; }
+    .hero { display:grid; grid-template-columns:1fr .9fr; align-items:center; gap:42px; margin: 24px 0 52px; }
+    .eyebrow { color:var(--accent2); text-transform:uppercase; letter-spacing:.18em; font-size:.76rem; font-weight:800; }
+    h1 { font-size:clamp(2.5rem, 6vw, 5rem); line-height:.98; letter-spacing:-.055em; margin:14px 0 20px; }
+    h1 span { color:var(--accent); }
+    .intro { color:var(--muted); max-width:590px; font-size:1.05rem; }
+    .visual-wrap { perspective:1000px; display:grid; place-items:center; min-height:310px; }
+    .cube-card {
+      width:min(340px, 90%); aspect-ratio:1.12; position:relative; display:flex; flex-direction:column;
+      align-items:center; justify-content:center; gap:12px; text-align:center; padding:28px;
+      border:1px solid rgba(255,255,255,.18); border-radius:28px;
+      background:linear-gradient(145deg, rgba(34,42,65,.92), rgba(12,15,25,.92));
+      box-shadow:22px 28px 65px rgba(0,0,0,.45), inset 1px 1px rgba(255,255,255,.12), 0 0 50px rgba(39,215,255,.08);
+      transform:rotateY(-13deg) rotateX(7deg); transition:transform .5s ease;
+    }
+    .cube-card:hover { transform:rotateY(0) rotateX(0) translateY(-5px); }
+    .cube-card::before { content:""; position:absolute; inset:12px; border:1px solid rgba(165,255,63,.22); border-radius:20px; pointer-events:none; }
+    .cube-icon { font-size:4rem; filter:drop-shadow(0 0 18px rgba(165,255,63,.35)); }
+    .cube-card strong { font-size:1.25rem; letter-spacing:.08em; text-transform:uppercase; }
+    .cube-card small { color:var(--muted); }
+    .section { margin-top:38px; }
+    .section-heading { display:flex; align-items:end; justify-content:space-between; gap:14px; margin-bottom:16px; }
+    h2 { margin:0; font-size:clamp(1.35rem, 3vw, 1.8rem); letter-spacing:-.03em; }
+    .section-heading p { color:var(--muted); margin:0; font-size:.9rem; }
+    .panel { border:1px solid var(--line); border-radius:22px; background:var(--panel); box-shadow:0 22px 55px rgba(0,0,0,.25); overflow:hidden; }
+    .video-frame { position:relative; aspect-ratio:16/9; background:linear-gradient(135deg, #131a29, #090b12); display:grid; place-items:center; }
+    .video-frame iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+    .video-placeholder { max-width:480px; padding:26px; text-align:center; color:var(--muted); }
+    .video-placeholder b { display:block; color:var(--text); font-size:1.1rem; margin-bottom:7px; }
+    .video-placeholder code { color:var(--accent); }
+    .download-panel { padding:26px; display:flex; justify-content:space-between; align-items:center; gap:24px; }
+    .download-copy strong { display:block; font-size:1.15rem; margin-bottom:4px; }
+    .download-copy p { color:var(--muted); margin:0; font-size:.92rem; }
+    .download-button { flex:none; display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:54px; padding:0 24px; border-radius:14px; color:#0a1108; background:var(--accent); text-decoration:none; font-weight:900; letter-spacing:.035em; box-shadow:0 8px 25px rgba(165,255,63,.2); transition:transform .18s ease, box-shadow .18s ease; }
+    .download-button:hover { transform:translateY(-2px); box-shadow:0 12px 32px rgba(165,255,63,.3); }
+    .download-button:focus-visible { outline:3px solid white; outline-offset:4px; }
+    .download-button.disabled { opacity:.75; }
+    .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+    .step { padding:20px; border:1px solid var(--line); border-radius:18px; background:rgba(19,23,38,.62); }
+    .step-number { color:var(--accent); font-weight:900; font-size:.78rem; letter-spacing:.12em; }
+    .step h3 { margin:8px 0 6px; font-size:1rem; }
+    .step p { color:var(--muted); font-size:.9rem; margin:0; }
+    footer { border-top:1px solid var(--line); color:var(--muted); margin-top:48px; padding-top:20px; font-size:.82rem; text-align:center; }
+    @media (max-width:760px) {
+      .hero { grid-template-columns:1fr; gap:12px; }
+      .visual-wrap { min-height:260px; }
+      .cube-card { width:min(310px, 86%); }
+      .steps { grid-template-columns:1fr; }
+      .download-panel { align-items:stretch; flex-direction:column; }
+      .download-button { width:100%; }
+      .section-heading { align-items:start; flex-direction:column; }
+    }
+    @media (prefers-reduced-motion:reduce) { *, *::before, *::after { scroll-behavior:auto !important; transition:none !important; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="brand"><span class="brand-mark">⬡</span><span>Game Data Hub</span></div>
+      <span class="status">ARQUIVOS DO JOGO</span>
+    </header>
+
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <div class="eyebrow">Central oficial de arquivos</div>
+        <h1 id="title">Sua próxima<br><span>partida começa aqui.</span></h1>
+        <p class="intro">Assista ao tutorial para aprender a instalar e, quando estiver pronto, baixe a data do jogo pelo botão abaixo.</p>
+      </div>
+      <div class="visual-wrap" aria-label="Cartão 3D de arquivos do jogo">
+        <div class="cube-card">
+          <div class="cube-icon" aria-hidden="true">▧</div>
+          <strong>Game Data</strong>
+          <small>Pacote de instalação</small>
+          <small>Pronto para sua próxima missão</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="tutorial-title">
+      <div class="section-heading">
+        <h2 id="tutorial-title">Tutorial de instalação</h2>
+        <p>Veja o passo a passo antes de instalar.</p>
+      </div>
+      <div class="panel">
+        <div class="video-frame" id="videoContainer">
+          <div class="video-placeholder" id="videoPlaceholder">
+            <b>Adicione o vídeo do tutorial</b>
+            Para exibir seu vídeo, edite <code>YOUTUBE_ID</code> no JavaScript no final deste arquivo.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="download-title">
+      <div class="section-heading">
+        <h2 id="download-title">Download da data</h2>
+        <p>Use o link oficial fornecido pelo criador do jogo.</p>
+      </div>
+      <div class="panel download-panel">
+        <div class="download-copy">
+          <strong>Data do jogo</strong>
+          <p id="downloadHint">Configure o link do arquivo no JavaScript para ativar o download.</p>
+        </div>
+        <a class="download-button disabled" id="downloadButton" href="#" aria-label="Baixar data do jogo">
+          <span aria-hidden="true">↓</span> BAIXAR DATA
+        </a>
+      </div>
+    </section>
+
+    <section class="section" aria-label="Etapas de instalação">
+      <div class="steps">
+        <article class="step"><div class="step-number">PASSO 01</div><h3>Assista ao tutorial</h3><p>Confira os requisitos e o local correto de instalação.</p></article>
+        <article class="step"><div class="step-number">PASSO 02</div><h3>Baixe os arquivos</h3><p>Clique em “Baixar data” para abrir o link configurado.</p></article>
+        <article class="step"><div class="step-number">PASSO 03</div><h3>Instale no jogo</h3><p>Siga as instruções do vídeo e faça uma cópia de segurança antes de substituir arquivos.</p></article>
+      </div>
+    </section>
+
+    <footer>Baixe arquivos somente de fontes confiáveis. Faça backup dos dados do jogo antes da instalação.</footer>
+  </main>
+
+  <script>
+    const YOUTUBE_ID = "";
+    const DOWNLOAD_URL = "";
+
+    const videoContainer = document.getElementById("videoContainer");
+    const videoPlaceholder = document.getElementById("videoPlaceholder");
+    const downloadButton = document.getElementById("downloadButton");
+    const downloadHint = document.getElementById("downloadHint");
+
+    if (/^[\w-]{11}$/.test(YOUTUBE_ID)) {
+      const iframe = document.createElement("iframe");
+      iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(YOUTUBE_ID)}`;
+      iframe.title = "Tutorial de instalação da data do jogo";
+      iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+      iframe.allowFullscreen = true;
+      videoPlaceholder.remove();
+      videoContainer.appendChild(iframe);
+    }
+
+    if (DOWNLOAD_URL && /^https?:\/\//i.test(DOWNLOAD_URL)) {
+      downloadButton.href = DOWNLOAD_URL;
+      downloadButton.target = "_blank";
+      downloadButton.rel = "noopener noreferrer";
+      downloadButton.classList.remove("disabled");
+      downloadHint.textContent = "Clique para abrir o link de download da data do jogo.";
+    } else {
+      downloadButton.addEventListener("click", (event) => {
+        event.preventDefault();
+        alert("Configure a variável DOWNLOAD_URL no JavaScript com o link para baixar a data do jogo.");
+      });
+    }
+  </script>
+</body>
+</html>
