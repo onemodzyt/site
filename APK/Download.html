@@ -367,8 +367,8 @@ button { color: inherit; }
         <div class="tutorial-copy">
           <div class="section-kicker">GUIA RÁPIDO</div><h2 id="tutorial-title">Instale.<br><em>Conecte-se.</em></h2>
           <p>Assista ao tutorial de instalação e acompanhe cada etapa antes de começar.</p>
-          <a class="button button-primary" href="https://www.youtube.com/results?search_query=ONE+MODZ+SA-MP+Mobile+instala%C3%A7%C3%A3o" target="_blank" rel="noopener noreferrer"><span class="play-glyph" aria-hidden="true">▶</span> Buscar no YouTube <span aria-hidden="true">↗</span></a>
-          <small class="config-note" id="video-config-note">O vídeo será incorporado aqui quando o ID do YouTube for configurado no JavaScript deste arquivo.</small>
+          <a class="button button-primary" id="youtube-open-link" href="https://www.youtube.com/results?search_query=ONE+MODZ+SA-MP+Mobile+instala%C3%A7%C3%A3o" target="_blank" rel="noopener noreferrer"><span class="play-glyph" aria-hidden="true">▶</span> <span class="youtube-link-label">Buscar no YouTube</span> <span aria-hidden="true">↗</span></a>
+          <small class="config-note" id="video-config-note">Adicione o link do vídeo no campo youtube_link de Version.json para exibi-lo aqui.</small>
         </div>
         <div class="video-shell" id="video-shell">
           <div class="video-placeholder">
@@ -419,9 +419,7 @@ button { color: inherit; }
   </div>
   <div class="site-toast" id="site-toast" role="status" aria-live="polite"></div>
 <script>
-    // Configuração do vídeo; nome, versão e link de data vêm de ./Version.json.
-    // YOUTUBE_VIDEO_ID: informe somente os 11 caracteres do ID do vídeo do YouTube.
-    const YOUTUBE_VIDEO_ID = "";
+    // Metadados do app, downloads e tutorial vêm de ./Version.json.
     const VERSION_FALLBACK = {
       versionCode: 1,
       versionName: "V1.0",
@@ -429,7 +427,8 @@ button { color: inherit; }
       appName: "ONE MODZ SA-MP MOBILE",
       versao: "V1.0",
       link_download: "https://onemodzyt.github.io/site/APK/ONEMODZ.APK",
-      link_data: ""
+      link_data: "",
+      youtube_link: ""
     };
     const toastElement = document.getElementById("site-toast");
     let toastTimer;
@@ -464,6 +463,67 @@ button { color: inherit; }
         }
       });
       return Boolean(url);
+    }
+
+    function extractYoutubeVideoId(value) {
+      const raw = String(value || "").trim();
+      if (/^[\w-]{11}$/.test(raw)) return raw;
+      const normalized = raw.startsWith("//") ? "https:" + raw : (/^[a-z][a-z\d+.-]*:\/\//i.test(raw) ? raw : "https://" + raw);
+      let url;
+      try {
+        url = new URL(normalized);
+      } catch {
+        return "";
+      }
+      const host = url.hostname.toLowerCase().replace(/^www\./, "");
+      let videoId = "";
+      if (host === "youtu.be") {
+        videoId = url.pathname.split("/").filter(Boolean)[0] || "";
+      } else if (host === "youtube.com" || host.endsWith(".youtube.com") || host === "youtube-nocookie.com" || host.endsWith(".youtube-nocookie.com")) {
+        videoId = url.searchParams.get("v") || "";
+        if (!videoId) {
+          const parts = url.pathname.split("/").filter(Boolean);
+          const typeIndex = parts.findIndex((part) => ["embed", "shorts", "live", "v"].includes(part.toLowerCase()));
+          if (typeIndex >= 0) videoId = parts[typeIndex + 1] || "";
+        }
+      }
+      return /^[\w-]{11}$/.test(videoId) ? videoId : "";
+    }
+
+    let videoPlaceholderTemplate = null;
+
+    function renderYoutubeTutorial(value) {
+      const videoId = extractYoutubeVideoId(value);
+      const inputUrl = getHttpUrl(value);
+      const videoShell = document.getElementById("video-shell");
+      if (!videoPlaceholderTemplate && videoShell) videoPlaceholderTemplate = videoShell.querySelector(".video-placeholder")?.cloneNode(true) || null;
+      const openLink = document.getElementById("youtube-open-link");
+      const label = openLink && openLink.querySelector(".youtube-link-label");
+      const note = document.getElementById("video-config-note");
+      if (!videoId) {
+        if (videoShell && !videoShell.querySelector(".video-placeholder") && videoPlaceholderTemplate) videoShell.replaceChildren(videoPlaceholderTemplate.cloneNode(true));
+        if (label) label.textContent = "Buscar no YouTube";
+        if (openLink) openLink.href = "https://www.youtube.com/results?search_query=ONE+MODZ+SA-MP+Mobile+instala%C3%A7%C3%A3o";
+        if (note) {
+          note.hidden = false;
+          note.textContent = String(value || "").trim()
+            ? "Não reconheci esse link. Use um link de vídeo, youtu.be, Shorts, live ou embed do YouTube."
+            : "Adicione o link do vídeo no campo youtube_link de Version.json para exibi-lo aqui.";
+        }
+        return false;
+      }
+      const frame = document.createElement("iframe");
+      frame.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(videoId) + "?rel=0";
+      frame.title = "Tutorial de instalação ONE MODZ SA-MP MOBILE";
+      frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+      frame.referrerPolicy = "strict-origin-when-cross-origin";
+      frame.allowFullscreen = true;
+      frame.loading = "lazy";
+      if (videoShell) videoShell.replaceChildren(frame);
+      if (note) note.hidden = true;
+      if (openLink) openLink.href = inputUrl || "https://www.youtube.com/watch?v=" + encodeURIComponent(videoId);
+      if (label) label.textContent = "Assistir no YouTube";
+      return true;
     }
 
     async function loadVersionJson() {
@@ -502,19 +562,9 @@ button { color: inherit; }
       const dataStatus = document.getElementById("data-status");
       if (dataStatus) dataStatus.textContent = hasDataUrl ? "Destino carregado de Version.json · " + packageName : "Adicione link_data ao Version.json para habilitar este download.";
       if (!hasApkUrl) console.warn("Configure link_download em Version.json para baixar o APK.");
+      renderYoutubeTutorial(metadata.youtube_link);
     }
     loadVersionJson();
-
-    if (/^[\w-]{11}$/.test(YOUTUBE_VIDEO_ID)) {
-      const frame = document.createElement("iframe");
-      frame.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(YOUTUBE_VIDEO_ID);
-      frame.title = "Tutorial ONE MODZ SA-MP MOBILE: instalação e configuração";
-      frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-      frame.referrerPolicy = "strict-origin-when-cross-origin";
-      frame.allowFullscreen = true;
-      document.getElementById("video-shell").replaceChildren(frame);
-      document.getElementById("video-config-note").hidden = true;
-    }
 
     const menuButton = document.getElementById("menu-toggle");
     const navigation = document.getElementById("main-navigation");
